@@ -329,8 +329,8 @@ function buildModel(data, opts) {
       rows: bestPerforming,
     },
     aspects: {
-      head: 'Aspects played',
-      note: 'bars by votes \u00b7 leaders by printings',
+      head: 'Leaders Deep Dive',
+      note: `${aspects.total} votes`,
       heroism: aspects.heroism,
       villainy: aspects.villainy,
       neither: aspects.neither,

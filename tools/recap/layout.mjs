@@ -102,6 +102,7 @@ function comboRow(row, assets) {
 }
 
 function aspectBars(aspects, assets) {
+  const alignmentIcon = (aspect) => `<img class="sic" src="${assets}/img/swu/SWH_Aspects_${aspect}.png" alt="">`;
   const heroismWidth = pct(aspects.heroism, aspects.total);
   const villainyWidth = pct(aspects.villainy, aspects.total);
   const neitherWidth = pct(aspects.neither, aspects.total);
@@ -117,8 +118,8 @@ function aspectBars(aspects, assets) {
   const neitherLabel = aspects.neither ? '<span class="c">Neither</span>' : '';
   const bars = aspects.total
     ? `<div class="split">
-      <div class="seg h" style="width:${heroismWidth}">${aspects.heroism}</div>
-      <div class="seg v" style="width:${villainyWidth}">${aspects.villainy}</div>
+      <div class="seg h" style="width:${heroismWidth}">${alignmentIcon('Heroism')}<span>${aspects.heroism}</span></div>
+      <div class="seg v" style="width:${villainyWidth}">${alignmentIcon('Villainy')}<span>${aspects.villainy}</span></div>
       ${neitherSeg}
     </div>
     <div class="legend">
@@ -130,7 +131,7 @@ function aspectBars(aspects, assets) {
       ${aspects.total ? aspects.combos.filter((row) => row.total > 0).map((row) => comboRow(row, assets)).join('\n      ') : ''}
     </div>
     <div class="lines">
-      <div>Leaders used: <b>${esc(aspects.leaderLine)}</b></div>
+      <div>Unique Leaders: <b>${esc(aspects.leaderLine)}</b></div>
       ${aspects.setLine ? `<div>Sets: <b>${esc(aspects.setLine)}</b></div>` : ''}
     </div>`;
 }
