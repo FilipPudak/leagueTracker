@@ -150,6 +150,12 @@ function leaderLabel(row) {
   return row.set ? `${row.name} - ${row.set}` : row.name;
 }
 
+function latestTournament(tournaments, phase) {
+  return tournaments
+    .filter((t) => t.phase === phase)
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.round - a.round)[0];
+}
+
 function awardsBlock(awards, names, ruler, boardSize, championshipDate, liveMask) {
   const champion = awardLeaders(awards, 'Galactic Champion');
   const winnerOf = (award, format) => ({
@@ -235,7 +241,8 @@ function buildModel(data, opts) {
     .map((round) => ({ label: `W${round}`, value: regular.filter((row) => row.round === round).length }));
   const appearances = nightCounts.reduce((sum, n) => sum + n.value, 0);
 
-  const cut = tournaments.find((t) => t.phase === 'cut');
+  const cut = latestTournament(tournaments, 'cut');
+  const side = latestTournament(tournaments, 'side');
   const championshipDate =
     opts.championshipDate || (cut && cut.date ? shortDate(cut.date) : null) || 'TBD';
   const regularDates = tournaments.filter((t) => t.phase === 'regular' && t.date).map((t) => t.date).sort();
@@ -251,6 +258,54 @@ function buildModel(data, opts) {
     record: record(row),
     points: row.points,
   });
+
+  const resultRows = (round) =>
+    standings
+      .filter((row) => row.round === round)
+      .sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99) || a.player_id.localeCompare(b.player_id))
+      .slice(0, boardSize)
+      .map((row, index) => ({
+        pos: index + 1,
+        name: names.get(row.player_id) || row.player_id,
+        record: `${row.wins || 0}\u2013${row.draws || 0}\u2013${row.losses || 0}`,
+        points: 3 * (row.wins || 0) + (row.draws || 0),
+      }));
+  const cutRows = resultRows(cut?.round);
+  const sideRows = resultRows(side?.round);
+  const boards =
+    cutRows.length === boardSize && sideRows.length === boardSize
+      ? [
+          {
+            kind: 'final',
+            label: `Top ${boardSize} Final`,
+            sub: `${championshipDate} \u00b7 cut night`,
+            highlightTop: true,
+            rows: cutRows,
+          },
+          {
+            kind: 'rest',
+            label: 'Best of the Rest',
+            sub: `${championshipDate} \u00b7 side event`,
+            highlightTop: false,
+            rows: sideRows,
+          },
+        ]
+      : [
+          {
+            kind: 'final',
+            label: `Top ${boardSize} Final`,
+            sub: `Best ${season.top_results} nights`,
+            highlightTop: true,
+            rows: table.slice(0, boardSize).map((row, index) => toBoardRow(row, index)),
+          },
+          {
+            kind: 'rest',
+            label: 'Best of the Rest',
+            sub: `Seeds ${boardSize + 1}\u2013${boardSize * 2}`,
+            highlightTop: false,
+            rows: table.slice(boardSize, boardSize * 2).map((row, index) => toBoardRow(row, index, boardSize)),
+          },
+        ];
 
   const mostPlayed = picks.slice(0, opts.topLeaders).map((pick) => ({
     name: leaderLabel(pick),
@@ -300,22 +355,7 @@ function buildModel(data, opts) {
     ],
     finalHead: 'Championship Night',
     finalSub: `Top ${boardSize} final &amp; Best of the Rest \u00b7 ${championshipDate}`,
-    boards: [
-      {
-        kind: 'final',
-        label: `Top ${boardSize} Final`,
-        sub: `Best ${season.top_results} nights`,
-        highlightTop: true,
-        rows: table.slice(0, boardSize).map((row, index) => toBoardRow(row, index)),
-      },
-      {
-        kind: 'rest',
-        label: 'Best of the Rest',
-        sub: `Seeds ${boardSize + 1}\u2013${boardSize * 2}`,
-        highlightTop: false,
-        rows: table.slice(boardSize, boardSize * 2).map((row, index) => toBoardRow(row, index, boardSize)),
-      },
-    ],
+    boards,
     ...awardsBlock(awards, names, table[0], boardSize, championshipDate, opts.liveMask),
     nights: nightCounts,
     mostPlayed: {

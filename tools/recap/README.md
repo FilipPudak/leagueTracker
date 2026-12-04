@@ -38,6 +38,11 @@ computed model — check it when a number on the slide looks off.
 
 - **Boards / Ruler** — `computeSeasonTable` (`backend/src/lib/seasonTable.js`) over regular-phase
   `season_standings`, so ranks, points and best-N-night maths match the site.
+- **Championship boards** — once the season has standings for both a cut tournament and a side event
+  ("Best of the Rest"), the boards show those results instead of regular-season seeds: top 4 by rank from
+  each, numbered 1–4 independently, with points = 3·W + D. Until then they fall back to the top 4 / seeds
+  5–8 of the derived table. The date label comes from the latest cut tournament (`--championship-date`
+  overrides it); the Galactic Champion tile and the "Crowned" note come from the `awards` table.
 - **Matches** — sum of regular-phase W+D+L ÷ 2. `match_results` rows are *not* the source: nights whose
   individual matches were not fully synced are missing there (S7: 299 rows vs 321 games).
 - **Players / night** — regular-phase standings rows ÷ nights played.
