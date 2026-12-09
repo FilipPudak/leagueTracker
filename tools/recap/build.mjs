@@ -286,7 +286,7 @@ function buildModel(data, opts) {
             kind: 'rest',
             label: 'Best of the Rest',
             sub: `${championshipDate} \u00b7 side event`,
-            highlightTop: false,
+            highlightTop: true,
             rows: sideRows,
           },
         ]
@@ -302,7 +302,7 @@ function buildModel(data, opts) {
             kind: 'rest',
             label: 'Best of the Rest',
             sub: `Seeds ${boardSize + 1}\u2013${boardSize * 2}`,
-            highlightTop: false,
+            highlightTop: true,
             rows: table.slice(boardSize, boardSize * 2).map((row, index) => toBoardRow(row, index, boardSize)),
           },
         ];
