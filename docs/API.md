@@ -30,8 +30,8 @@ on a shared venue IP.
 | Action | Payload | Description |
 |--------|---------|-------------|
 | `getAwardsData` | `seasonId?` | Award podiums, most-played leaders, participation. Ambassador names are callsign-masked while voting is open; Bounty Hunter renders live (since v4.19.1). |
-| `getStandingsData` | `seasonId` (required), `asOfRound?` | Derived season table (best-X nights) + per-night results with phase labels. |
-| `getPlayerProfile` | `playerId` (required), `seasonId?` | Full public profile: season stats, career record, badges, leader win-rates. Career record counts regular-season nights only (cut/side events excluded). Omits gamification, rivalry, and finals. |
+| `getStandingsData` | `seasonId` (required), `asOfRound?` | Derived season table (best-X nights) + per-night results with phase labels; `sideEventCounts` = career side-event wins per player (silver star, all seasons). |
+| `getPlayerProfile` | `playerId` (required), `seasonId?` | Full public profile: season stats, career record, badges, leader win-rates, `career.sideEventWins`. Career record counts regular-season nights only (cut/side events excluded). Omits gamification, rivalry, and finals. |
 | `linkAccount` | `email` (required), `deviceId` (required), `playerId?` | Honor-based email claim + session mint. Returns token and link state. |
 
 ## Token-optional actions

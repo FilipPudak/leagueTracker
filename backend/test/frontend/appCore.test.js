@@ -466,6 +466,16 @@ describe('award badge rendering', () => {
     assert.equal(core.awardBadgeTitle('ruler', 1), 'Galactic Ruler');
     assert.equal(core.awardBadgeTitle('champion', 0), '');
   });
+
+  it('side-event wins use the same star glyph with a career-count title', () => {
+    assert.equal(core.awardBadgeMarkup('side', 1), '★');
+    assert.equal(core.awardBadgeMarkup('side', 3), '★');
+    assert.equal(core.awardBadgeMarkup('side', 0), '');
+    assert.equal(core.awardBadgeMarkup('side', null), '');
+    assert.equal(core.awardBadgeTitle('side', 1), 'Side Event Winner');
+    assert.equal(core.awardBadgeTitle('side', 2), '2× Side Event Winner');
+    assert.equal(core.awardBadgeTitle('side', 0), '');
+  });
 });
 
 describe('aspect icon markup', () => {

@@ -95,6 +95,27 @@ describe('handleGetPlayerProfile', () => {
     assert.ok(Array.isArray(result.career.progression));
   });
 
+  it('exposes career side-event wins for the profile header star', async () => {
+    const tables = makeTables({
+      melee_tournaments: [
+        { melee_id: 100, season_id: 6, round: 1, name: 'week 1', date: '2026-06-15', phase: 'regular' },
+        { melee_id: 101, season_id: 6, round: 12, name: 'Best of the Rest', date: '2026-07-15', phase: 'side' },
+        { melee_id: 102, season_id: 5, round: 12, name: 'Best of the Rest', date: '2025-07-15', phase: 'side' },
+      ],
+      season_standings: [
+        { season_id: 6, round: 1, player_id: 'P001', wins: 3, losses: 0, draws: 0, match_points: 9, rank: 1 },
+        { season_id: 6, round: 12, player_id: 'P001', wins: 3, losses: 0, draws: 0, match_points: 9, rank: 1 },
+        { season_id: 6, round: 12, player_id: 'P002', wins: 1, losses: 2, draws: 0, match_points: 3, rank: 2 },
+        { season_id: 5, round: 12, player_id: 'P001', wins: 3, losses: 0, draws: 0, match_points: 9, rank: 1 },
+      ],
+    });
+    env = { DB: createMockDb(tables) };
+
+    const result = await handleGetPlayerProfile({ playerId: 'P001', seasonId: 6 }, env);
+
+    assert.equal(result.career.sideEventWins, 2, 'all seasons count, even the browsed one');
+  });
+
   it('computes season rank via season table', async () => {
     const tables = makeTables({
       melee_tournaments: [

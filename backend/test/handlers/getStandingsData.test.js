@@ -54,6 +54,27 @@ describe('handleGetStandingsData', () => {
     assert.deepEqual(result.championCounts, { P001: 2 }, 'only Galactic Champion rows count, across seasons');
   });
 
+  it('returns career side-event win counts for the silver star', async () => {
+    const tables = makeTables({
+      melee_tournaments: [
+        { melee_id: 100, season_id: 6, round: 1, name: 'week 1', date: '2026-06-15', phase: 'regular' },
+        { melee_id: 101, season_id: 6, round: 12, name: 'Best of the Rest', date: '2026-07-15', phase: 'side' },
+        { melee_id: 102, season_id: 5, round: 12, name: 'Best of the Rest', date: '2025-07-15', phase: 'side' },
+      ],
+      season_standings: [
+        { season_id: 6, round: 1, player_id: 'P001', wins: 3, losses: 0, draws: 0, match_points: 9, rank: 1 },
+        { season_id: 6, round: 12, player_id: 'P001', wins: 1, losses: 2, draws: 0, match_points: 3, rank: 2 },
+        { season_id: 6, round: 12, player_id: 'P002', wins: 3, losses: 0, draws: 0, match_points: 9, rank: 1 },
+        { season_id: 5, round: 12, player_id: 'P002', wins: 3, losses: 0, draws: 0, match_points: 9, rank: 1 },
+      ],
+    });
+    const db = createMockDb(tables);
+
+    const result = await handleGetStandingsData({ seasonId: 6 }, { DB: db });
+
+    assert.deepEqual(result.sideEventCounts, { P002: 2 }, 'side-event wins span all seasons, unlike the Ruler star');
+  });
+
   it('returns season table with rankings', async () => {
     const tables = makeTables({
       melee_tournaments: [

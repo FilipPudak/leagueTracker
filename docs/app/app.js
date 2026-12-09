@@ -18,7 +18,7 @@ const KEY_BROWSING_SEASON = 'lt_browsingSeason';
 
 // Semantic version of the client build. Bump at every deployment so the deployed
 // version is visible in the footer (avoids debugging a stale cache).
-const APP_VERSION = '4.23.0';
+const APP_VERSION = '4.24.0';
 
 const appState = {
   status: 'unlinked',
@@ -1107,7 +1107,8 @@ function awardBadge(type, count) {
   const markup = LeagueCore.awardBadgeMarkup(type, count);
   if (!markup) return '';
   const title = LeagueCore.awardBadgeTitle(type, count);
-  return ' <span class="award-badge-mark" role="img" aria-label="' + title + '" title="' + title + '">' + markup + '</span>';
+  const cls = type === 'side' ? 'award-badge-mark silver' : 'award-badge-mark';
+  return ' <span class="' + cls + '" role="img" aria-label="' + title + '" title="' + title + '">' + markup + '</span>';
 }
 
 function renderStandings(res) {
@@ -1115,6 +1116,7 @@ function renderStandings(res) {
   appState.standingsRenderedSeason = res.seasonId != null ? String(res.seasonId) : '';
   appState.championCounts = res.championCounts || {};
   appState.rulerCounts = res.rulerCounts || {};
+  appState.sideEventCounts = res.sideEventCounts || {};
   updateRoundFilter(res.allRegularRounds || res.rounds, res.asOfRound);
   renderStandingsTable(res.table);
   renderRoundResults(res.rounds);
@@ -1154,7 +1156,7 @@ function renderStandingsTable(table) {
     const playerName = nameMap[row.playerId] || row.playerId;
     return `<tr class="standings-row${rankClass}" ${row.rank > STANDINGS_PAGE_SIZE && !standingsShowAll ? 'style="display:none;"' : ''}>
       <td style="font-weight:700; text-align:left;">${escapeHtml(row.rank)}</td>
-      <td style="text-align:left;"><button type="button" class="name-btn" data-player-id="${escapeHtml(row.playerId)}">${escapeHtml(playerName)}</button>${awardBadge('ruler', (appState.rulerCounts || {})[row.playerId])}${awardBadge('champion', (appState.championCounts || {})[row.playerId])}</td>
+      <td style="text-align:left;"><button type="button" class="name-btn" data-player-id="${escapeHtml(row.playerId)}">${escapeHtml(playerName)}</button>${awardBadge('ruler', (appState.rulerCounts || {})[row.playerId])}${awardBadge('champion', (appState.championCounts || {})[row.playerId])}${awardBadge('side', (appState.sideEventCounts || {})[row.playerId])}</td>
       <td style="text-align:center;">${escapeHtml(row.played)}</td>
       <td style="text-align:center;">${escapeHtml(row.won)}</td>
       <td style="text-align:center;">${escapeHtml(row.drawn)}</td>
@@ -2323,7 +2325,8 @@ function renderPlayerModal(data) {
 
   nameEl.innerHTML = escapeHtml(data.playerName || data.playerId)
     + awardBadge('ruler', data.career && data.career.rulerCount)
-    + awardBadge('champion', data.career && data.career.championCount);
+    + awardBadge('champion', data.career && data.career.championCount)
+    + awardBadge('side', data.career && data.career.sideEventWins);
   content.innerHTML = playerSeasonHtml(data.season, { surface: 'modal', playerId: data.playerId });
 }
 
@@ -2365,7 +2368,8 @@ async function loadPlayerProfile(playerId) {
     if (titleEl) {
       titleEl.innerHTML = escapeHtml(profileData.playerName || playerId)
         + awardBadge('ruler', profileData.career && profileData.career.rulerCount)
-        + awardBadge('champion', profileData.career && profileData.career.championCount);
+        + awardBadge('champion', profileData.career && profileData.career.championCount)
+        + awardBadge('side', profileData.career && profileData.career.sideEventWins);
     }
 
     const seasonSel = $('profile-season-filter');

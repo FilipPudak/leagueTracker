@@ -606,15 +606,18 @@ describe('Sign-in & guest: modal, banner, header sizing', () => {
   });
 });
 
-describe('Champion stars, shared atoms, overlay focus', () => {
+describe('Award stars, shared atoms, overlay focus', () => {
   it('award badges appear at the three identity surfaces', () => {
     const js = readJS();
     const css = readCSS();
     assert.ok(js.includes('function awardBadge'), 'award badge helper must exist');
     assert.ok(js.includes('appState.championCounts = res.championCounts'), 'champion counts feed the badge');
     assert.ok(js.includes('appState.rulerCounts = res.rulerCounts'), 'ruler counts feed the badge');
-    assert.equal((js.match(/awardBadge\(/g) || []).length, 7, 'helper plus six call sites: 2 per surface (ruler + champion)');
+    assert.ok(js.includes('appState.sideEventCounts = res.sideEventCounts'), 'side-event counts feed the badge');
+    assert.equal((js.match(/awardBadge\(/g) || []).length, 10, 'helper plus nine call sites: 3 per surface');
+    assert.equal((js.match(/awardBadge\('side'/g) || []).length, 3, 'silver star on standings, modal and profile');
     assert.ok(css.includes('.award-badge-mark'), 'gold star styling must exist');
+    assert.ok(css.includes('.award-badge-mark.silver'), 'silver star styling must exist');
   });
 
   it('season progression renders from one shared function', () => {

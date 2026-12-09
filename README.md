@@ -12,7 +12,8 @@ front end on GitHub Pages backed by a Cloudflare Worker + D1 database backend.
   calculates end-of-season awards. Data is stored in a D1 (SQLite) database.
 - Player data is synced from the Melee.gg API on a weekly cron trigger (dual-cron for DST handling).
 - Gamification features: raffle tickets (1 per vote), streak tracking, and voting milestones on
-  the Vote tab, with a synced season selector.
+  the Vote tab, with a synced season selector. A silver ★ marks Best of the Rest winners next
+  to the gold Ruler ★ and Champion 🏆.
 - 4 tabs: Vote | Standings | Awards | My Stats (season results on My Stats, private to the player).
 
 ## Architecture
@@ -72,15 +73,15 @@ cd backend && node --test "test/**/*.test.js"
 
 | Category | Files | Tests |
 |----------|-------|-------|
-| Library (`test/lib` — awards, auth, badges, careerStats, nights, deckStats, leagueSync, melee, participation, playerSeason, seasonTable, tables, voteAudit …) | 16 | 381 |
-| Handlers (`test/handlers` — getAppData, vote actions, accounts, standings, awards, my-season, career, profile, season parity, bootstrap, season, admin, backfill) | 17 | 323 |
+| Library (`test/lib` — awards, auth, badges, careerStats, nights, deckStats, leagueSync, melee, participation, playerSeason, seasonTable, tables, voteAudit …) | 17 | 388 |
+| Handlers (`test/handlers` — getAppData, vote actions, accounts, standings, awards, my-season, career, profile, season parity, bootstrap, season, admin, backfill) | 17 | 325 |
 | Database (`test/db` — queries, schema) | 4 | 83 |
 | Triggers (`test/triggers` — syncFromMelee, backfillFromMelee) | 2 | 80 |
 | Router & rate limiter | 3 | 52 |
-| Frontend (`test/frontend` — app-core, responsive redesign, vote state, milestones, CSP, finals card) | 16 | 290 |
+| Frontend (`test/frontend` — app-core, responsive redesign, vote state, milestones, CSP, finals card) | 16 | 291 |
 | Privacy guard | 1 | 3 |
 | Test helpers (mock-db behavior) | 1 | 10 |
-| **Total** | **60** | **1222** |
+| **Total** | **61** | **1232** |
 
 Test infrastructure: `backend/test/helpers/mock-db.js` (D1 mock), `mock-fetch.js`,
 `mock-crypto.js`, `fixtures.js`, `test-utils.js`, `read-source.js` (EOL-normalized source reader).

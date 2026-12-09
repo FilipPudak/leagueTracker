@@ -1,4 +1,5 @@
 import { computeSeasonTable } from '../lib/seasonTable.js';
+import { loadSideEventWinCounts } from '../lib/sideEventWins.js';
 import { parseSeasonId } from '../db/queries.js';
 import { badRequest } from '../lib/errors.js';
 import { AWARD, PHASE, DEFAULT_TOP_RESULTS } from '../lib/constants.js';
@@ -69,7 +70,10 @@ export async function handleGetStandingsData(body, env) {
     .map(t => ({ round: t.round, name: t.name }))
     .sort((a, b) => b.round - a.round);
 
-  const { championCounts, rulerCounts } = await loadTitleCounts(DB, seasonId);
+  const [{ championCounts, rulerCounts }, sideEventCounts] = await Promise.all([
+    loadTitleCounts(DB, seasonId),
+    loadSideEventWinCounts(DB),
+  ]);
 
   return {
     seasonId,
@@ -79,6 +83,7 @@ export async function handleGetStandingsData(body, env) {
     asOfRound: effectiveAsOf,
     championCounts,
     rulerCounts,
+    sideEventCounts,
   };
 }
 

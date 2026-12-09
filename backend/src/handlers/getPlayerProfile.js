@@ -3,6 +3,7 @@ import { buildCareerRecord, buildSeasonProgression, computeLeaderWinRates } from
 import { nightKey, buildRoundCountByNight } from '../lib/nights.js';
 import { computeBadges } from '../lib/badges.js';
 import { buildPlayerSeasonSection } from '../lib/playerSeason.js';
+import { loadSideEventWinCounts } from '../lib/sideEventWins.js';
 import { badRequest } from '../lib/errors.js';
 import { AWARD, PHASE, DEFAULT_TOP_RESULTS } from '../lib/constants.js';
 
@@ -84,6 +85,8 @@ export async function handleGetPlayerProfile(body, env) {
 
   const championCount = (championTitleRows.results || []).length;
   const rulerCount = (rulerTitleRows.results || []).length;
+  const sideEventCounts = await loadSideEventWinCounts(DB);
+  const sideEventWins = sideEventCounts[playerId] || 0;
 
   return {
     playerId,
@@ -99,6 +102,7 @@ export async function handleGetPlayerProfile(body, env) {
       badges: earnedBadges,
       championCount,
       rulerCount,
+      sideEventWins,
     },
   };
 }
