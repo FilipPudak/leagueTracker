@@ -18,6 +18,10 @@ describe('meleeLeague', () => {
       assert.equal(classifyPhase('SWU Wednesday league season 6 Top 4'), 'cut');
     });
 
+    it('returns cut for Top4 without a space', () => {
+      assert.equal(classifyPhase('SWU Wednesday league season 7 Top4'), 'cut');
+    });
+
     it('returns cut for Playoff', () => {
       assert.equal(classifyPhase('SWU Wednesday league season 6 Playoff'), 'cut');
     });
@@ -38,6 +42,10 @@ describe('meleeLeague', () => {
   describe('isLeagueTournament', () => {
     it('accepts standard league name', () => {
       assert.ok(isLeagueTournament('SWU Wednesday league season 6 15/7 (week 8)'));
+    });
+
+    it('accepts Top4 without a space', () => {
+      assert.ok(isLeagueTournament('SWU Wednesday league season 7 Top4'));
     });
 
     it('rejects prerelease', () => {

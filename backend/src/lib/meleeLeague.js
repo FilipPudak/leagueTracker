@@ -1,6 +1,6 @@
 import { PHASE } from './constants.js';
 
-const LEAGUE_REGEX = /^SWU Wednesday league(?: season (\d+))?(?:\s+\d{1,2}\/\d{1,2}|\s+(?:top [48]|best of the rest|playoff|championship|finale))/i;
+const LEAGUE_REGEX = /^SWU Wednesday league(?: season (\d+))?(?:\s+\d{1,2}\/\d{1,2}|\s+(?:top\s*[48]\b|best of the rest|playoff|championship|finale))/i;
 const EXCLUDED_KEYWORDS = ['prerelease', 'draft', 'clone', 'budget draft'];
 
 const PHASE_ORDER = { [PHASE.CUT]: 0, [PHASE.REGULAR]: 1, [PHASE.SIDE]: 2 };
@@ -8,7 +8,7 @@ const PHASE_ORDER = { [PHASE.CUT]: 0, [PHASE.REGULAR]: 1, [PHASE.SIDE]: 2 };
 export function classifyPhase(name) {
   const lower = name.toLowerCase();
   if (/best of the rest|finale/i.test(lower)) return PHASE.SIDE;
-  if (/top [48]|playoff|championship/i.test(lower)) return PHASE.CUT;
+  if (/top\s*[48]\b|playoff|championship/i.test(lower)) return PHASE.CUT;
   return PHASE.REGULAR;
 }
 
