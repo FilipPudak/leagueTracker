@@ -125,6 +125,7 @@ const LeagueCore = (() => {
     if (n <= 0) return '';
     if (type === 'ruler') return '★';
     if (type === 'side') return '★';
+    if (type === 'medal') return '🏅';
     if (type === 'champion') return '🏆';
     return '';
   }
@@ -132,8 +133,9 @@ const LeagueCore = (() => {
   function awardBadgeTitle(type, count) {
     const n = Number(count) || 0;
     if (n <= 0) return '';
-    if (type === 'ruler') return 'Galactic Ruler';
+    if (type === 'ruler') return n === 1 ? 'Galactic Ruler' : n + '× Galactic Ruler';
     if (type === 'side') return n === 1 ? 'Side Event Winner' : n + '× Side Event Winner';
+    if (type === 'medal') return 'Award Winner';
     if (type === 'champion') return n + '× Galactic Champion';
     return '';
   }

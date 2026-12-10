@@ -1,5 +1,6 @@
 import { computeSeasonTable } from '../lib/seasonTable.js';
 import { loadSideEventWinCounts } from '../lib/sideEventWins.js';
+import { loadAwardMedalPlayers } from '../lib/awardMedals.js';
 import { getSetting, parseSeasonId } from '../db/queries.js';
 import { badRequest } from '../lib/errors.js';
 import { AWARD, PHASE, SEASON_ENDED_WEEK, DEFAULT_TOP_RESULTS } from '../lib/constants.js';
@@ -77,9 +78,10 @@ export async function handleGetStandingsData(body, env) {
   const activeSeasonId = parseSeasonId(activeSeasonRaw);
   const seasonEnded = currentWeekRaw === SEASON_ENDED_WEEK;
 
-  const [{ championCounts, rulerCounts }, sideEventCounts] = await Promise.all([
+  const [{ championCounts, rulerCounts }, sideEventCounts, awardMedals] = await Promise.all([
     loadTitleCounts(DB, activeSeasonId, seasonEnded),
     loadSideEventWinCounts(DB),
+    loadAwardMedalPlayers(DB, activeSeasonId, seasonEnded),
   ]);
 
   return {
@@ -91,6 +93,7 @@ export async function handleGetStandingsData(body, env) {
     championCounts,
     rulerCounts,
     sideEventCounts,
+    awardMedals,
   };
 }
 
@@ -150,7 +153,7 @@ async function loadTitleCounts(DB, activeSeasonId, seasonEnded) {
   const rulerCounts = {};
   for (const r of (rulerTitleRows.results || [])) {
     if (String(r.season_id) === String(activeSeasonId) && !seasonEnded) continue;
-    rulerCounts[r.player_id] = 1;
+    rulerCounts[r.player_id] = (rulerCounts[r.player_id] || 0) + 1;
   }
 
   return { championCounts, rulerCounts };

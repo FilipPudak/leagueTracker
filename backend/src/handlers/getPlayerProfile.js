@@ -4,8 +4,9 @@ import { nightKey, buildRoundCountByNight } from '../lib/nights.js';
 import { computeBadges } from '../lib/badges.js';
 import { buildPlayerSeasonSection } from '../lib/playerSeason.js';
 import { loadSideEventWinCounts } from '../lib/sideEventWins.js';
+import { loadAwardMedalPlayers } from '../lib/awardMedals.js';
 import { badRequest } from '../lib/errors.js';
-import { AWARD, PHASE, DEFAULT_TOP_RESULTS } from '../lib/constants.js';
+import { AWARD, PHASE, SEASON_ENDED_WEEK, DEFAULT_TOP_RESULTS } from '../lib/constants.js';
 
 // Explicit seasonId wins; missing/empty falls back to the active season.
 function resolveSeasonId(rawSeasonId, activeSeasonId) {
@@ -37,7 +38,9 @@ export async function handleGetPlayerProfile(body, env) {
   }
 
   const activeSeasonId = parseSeasonId(await getSetting(DB, 'ACTIVE_SEASON_ID'));
-  const currentWeek = parseWeek(await getSetting(DB, 'CURRENT_WEEK'));
+  const currentWeekRaw = await getSetting(DB, 'CURRENT_WEEK');
+  const currentWeek = parseWeek(currentWeekRaw);
+  const seasonEnded = currentWeekRaw === SEASON_ENDED_WEEK;
   const sid = resolveSeasonId(seasonId, activeSeasonId);
   const isCurrentSeason = sid === activeSeasonId;
 
@@ -85,8 +88,12 @@ export async function handleGetPlayerProfile(body, env) {
 
   const championCount = (championTitleRows.results || []).length;
   const rulerCount = (rulerTitleRows.results || []).length;
-  const sideEventCounts = await loadSideEventWinCounts(DB);
+  const [sideEventCounts, awardMedals] = await Promise.all([
+    loadSideEventWinCounts(DB),
+    loadAwardMedalPlayers(DB, activeSeasonId, seasonEnded),
+  ]);
   const sideEventWins = sideEventCounts[playerId] || 0;
+  const hasAward = Boolean(awardMedals[playerId]);
 
   return {
     playerId,
@@ -103,6 +110,7 @@ export async function handleGetPlayerProfile(body, env) {
       championCount,
       rulerCount,
       sideEventWins,
+      hasAward,
     },
   };
 }

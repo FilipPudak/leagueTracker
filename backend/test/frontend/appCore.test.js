@@ -464,7 +464,9 @@ describe('award badge rendering', () => {
   it('title text', () => {
     assert.equal(core.awardBadgeTitle('champion', 2), '2× Galactic Champion');
     assert.equal(core.awardBadgeTitle('ruler', 1), 'Galactic Ruler');
+    assert.equal(core.awardBadgeTitle('ruler', 3), '3× Galactic Ruler');
     assert.equal(core.awardBadgeTitle('champion', 0), '');
+    assert.equal(core.awardBadgeTitle('ruler', 0), '');
   });
 
   it('side-event wins use the same star glyph with a career-count title', () => {
@@ -475,6 +477,16 @@ describe('award badge rendering', () => {
     assert.equal(core.awardBadgeTitle('side', 1), 'Side Event Winner');
     assert.equal(core.awardBadgeTitle('side', 2), '2× Side Event Winner');
     assert.equal(core.awardBadgeTitle('side', 0), '');
+  });
+
+  it('any award recipient gets a flat medal with no count', () => {
+    assert.equal(core.awardBadgeMarkup('medal', 1), '🏅');
+    assert.equal(core.awardBadgeMarkup('medal', 5), '🏅');
+    assert.equal(core.awardBadgeMarkup('medal', 0), '');
+    assert.equal(core.awardBadgeMarkup('medal', null), '');
+    assert.equal(core.awardBadgeTitle('medal', 1), 'Award Winner');
+    assert.equal(core.awardBadgeTitle('medal', 5), 'Award Winner');
+    assert.equal(core.awardBadgeTitle('medal', 0), '');
   });
 });
 

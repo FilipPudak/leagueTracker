@@ -125,6 +125,59 @@ describe('handleGetStandingsData', () => {
     assert.deepEqual(result.rulerCounts, { P001: 1 }, 'the podium is final after close');
   });
 
+  it('lists award recipients only from closed seasons for the medal', async () => {
+    const tables = makeTables({
+      settings: [
+        { key: 'ACTIVE_SEASON_ID', value: '7' },
+        { key: 'CURRENT_WEEK', value: 'Week 3' },
+      ],
+      awards: [
+        { season_id: 6, award_name: 'Galactic Ruler', player_id: 'P001', score: 42 },
+        { season_id: 7, award_name: 'Galactic Schemer', player_id: 'P002', score: 9 },
+      ],
+    });
+
+    const result = await handleGetStandingsData({ seasonId: 7 }, { DB: createMockDb(tables) });
+
+    assert.deepEqual(result.awardMedals, { P001: 1 }, 'provisional active-season podium rows are not awards yet');
+  });
+
+  it('counts distinct Ruler seasons for the tooltip', async () => {
+    const tables = makeTables({
+      settings: [
+        { key: 'ACTIVE_SEASON_ID', value: '8' },
+        { key: 'CURRENT_WEEK', value: 'Week 3' },
+      ],
+      awards: [
+        { season_id: 6, award_name: 'Galactic Ruler', player_id: 'P001', score: 42, rank: 1 },
+        { season_id: 7, award_name: 'Galactic Ruler', player_id: 'P001', score: 51, rank: 1 },
+      ],
+    });
+
+    const result = await handleGetStandingsData({ seasonId: 8 }, { DB: createMockDb(tables) });
+
+    assert.deepEqual(result.rulerCounts, { P001: 2 }, 'one count per distinct title season');
+  });
+
+  it('medals award winners, not podium placements', async () => {
+    const tables = makeTables({
+      settings: [
+        { key: 'ACTIVE_SEASON_ID', value: '8' },
+        { key: 'CURRENT_WEEK', value: 'Week 3' },
+      ],
+      awards: [
+        { season_id: 6, award_name: 'Galactic Ruler', player_id: 'P001', score: 67, rank: 1 },
+        { season_id: 6, award_name: 'Galactic Ruler', player_id: 'P002', score: 66, rank: 2 },
+        { season_id: 6, award_name: 'Galactic Schemer', player_id: 'P003', score: 11 },
+        { season_id: 6, award_name: 'Galactic Schemer', player_id: 'P004', score: 7 },
+      ],
+    });
+
+    const result = await handleGetStandingsData({ seasonId: 8 }, { DB: createMockDb(tables) });
+
+    assert.deepEqual(result.awardMedals, { P001: 1, P003: 1 });
+  });
+
   it('returns season table with rankings', async () => {
     const tables = makeTables({
       melee_tournaments: [

@@ -259,16 +259,19 @@ participation ranking.
   an as-of round picker) plus per-night results; championship/side events appear as clearly
   labeled rounds. Mirrors the league site's information architecture (cumulative table + round
   tabs), powered purely by Melee-derived data.
-- **Award glyphs next to player names:** gold ★ = Galactic Ruler titles; 🏆 = Galactic Champion
-  titles; **silver ★ = side-event wins** (rank 1 in a `phase='side'` tournament, e.g. Best of the
-  Rest). The silver star and the Champion trophy count **all seasons** and are always shown.
+- **Award glyphs next to player names**, in this order: 🏆 = Galactic Champion titles; gold ★ =
+  Galactic Ruler titles; **silver ★ = side-event wins** (rank 1 in a `phase='side'` tournament,
+  e.g. Best of the Rest); 🏅 = **Award Winner**, a flat medal for anyone who **won** an award in a
+  closed season (rank 1, or top score where awards carry no rank — 2nd/3rd podium rows do not count).
+  The silver star and the Champion trophy count **all seasons** and are always shown.
   The gold Ruler star is suppressed **only while its own season is active and unfinished** —
   the weekly podium is provisional then; once the season has ended (`CURRENT_WEEK = Season Ended`)
   or when browsing any other season, the final title is shown. Derived on read from Melee results
   (no new award row, no schema change, cut nights stay the Champion's). Rendered next to player names in the season
   table, the player modal header, and the profile header only. Glyphs do not repeat — a single
-  glyph per award type, with the exact count in `aria-label`/`title` (e.g. "2× Side Event Winner").
-  Never on night-result rows, podium rows, or pickers.
+  glyph per award type. Champion, Ruler and side-event wins carry the count in `aria-label`/`title`
+  (e.g. "3× Galactic Ruler"); the flat medal just says "Award Winner". Never on night-result rows,
+  podium rows, or pickers.
 - **Aspect icons next to leader names:** up to two official SWU aspect icons per leader, rendered
   in "Leaders Played" (My Stats), Most Played Leaders (Awards), and the profile leader breakdown.
   `leaders.aspects` (1–2 aspect names, comma-joined — may repeat, as DJ prints Cunning twice; the

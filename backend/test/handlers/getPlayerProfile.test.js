@@ -116,6 +116,31 @@ describe('handleGetPlayerProfile', () => {
     assert.equal(result.career.sideEventWins, 2, 'all seasons count, even the browsed one');
   });
 
+  it('exposes a career award flag only for closed-season awards', async () => {
+    const tables = makeTables({
+      awards: [
+        { season_id: 6, award_name: 'Galactic Ruler', player_id: 'P001', score: 42 },
+        { season_id: 5, award_name: 'Galactic Champion', player_id: 'P002', score: null },
+      ],
+    });
+    env = { DB: createMockDb(tables) };
+
+    const provisional = await handleGetPlayerProfile({ playerId: 'P001', seasonId: 6 }, env);
+    assert.equal(provisional.career.hasAward, false, 'active unfinished season does not count');
+
+    const tablesEnded = makeTables({
+      settings: [
+        { key: 'ACTIVE_SEASON_ID', value: '6' },
+        { key: 'CURRENT_WEEK', value: 'Season Ended' },
+      ],
+      awards: [
+        { season_id: 6, award_name: 'Galactic Ruler', player_id: 'P001', score: 42 },
+      ],
+    });
+    const ended = await handleGetPlayerProfile({ playerId: 'P001', seasonId: 6 }, { DB: createMockDb(tablesEnded) });
+    assert.equal(ended.career.hasAward, true, 'final podium counts after close');
+  });
+
   it('computes season rank via season table', async () => {
     const tables = makeTables({
       melee_tournaments: [

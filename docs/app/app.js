@@ -18,7 +18,7 @@ const KEY_BROWSING_SEASON = 'lt_browsingSeason';
 
 // Semantic version of the client build. Bump at every deployment so the deployed
 // version is visible in the footer (avoids debugging a stale cache).
-const APP_VERSION = '4.24.1';
+const APP_VERSION = '4.25.0';
 
 const appState = {
   status: 'unlinked',
@@ -1117,6 +1117,7 @@ function renderStandings(res) {
   appState.championCounts = res.championCounts || {};
   appState.rulerCounts = res.rulerCounts || {};
   appState.sideEventCounts = res.sideEventCounts || {};
+  appState.awardMedals = res.awardMedals || {};
   updateRoundFilter(res.allRegularRounds || res.rounds, res.asOfRound);
   renderStandingsTable(res.table);
   renderRoundResults(res.rounds);
@@ -1156,7 +1157,7 @@ function renderStandingsTable(table) {
     const playerName = nameMap[row.playerId] || row.playerId;
     return `<tr class="standings-row${rankClass}" ${row.rank > STANDINGS_PAGE_SIZE && !standingsShowAll ? 'style="display:none;"' : ''}>
       <td style="font-weight:700; text-align:left;">${escapeHtml(row.rank)}</td>
-      <td style="text-align:left;"><button type="button" class="name-btn" data-player-id="${escapeHtml(row.playerId)}">${escapeHtml(playerName)}</button>${awardBadge('ruler', (appState.rulerCounts || {})[row.playerId])}${awardBadge('champion', (appState.championCounts || {})[row.playerId])}${awardBadge('side', (appState.sideEventCounts || {})[row.playerId])}</td>
+      <td style="text-align:left;"><button type="button" class="name-btn" data-player-id="${escapeHtml(row.playerId)}">${escapeHtml(playerName)}</button>${awardBadge('champion', (appState.championCounts || {})[row.playerId])}${awardBadge('ruler', (appState.rulerCounts || {})[row.playerId])}${awardBadge('side', (appState.sideEventCounts || {})[row.playerId])}${awardBadge('medal', (appState.awardMedals || {})[row.playerId])}</td>
       <td style="text-align:center;">${escapeHtml(row.played)}</td>
       <td style="text-align:center;">${escapeHtml(row.won)}</td>
       <td style="text-align:center;">${escapeHtml(row.drawn)}</td>
@@ -2324,9 +2325,10 @@ function renderPlayerModal(data) {
   if (!nameEl || !content) return;
 
   nameEl.innerHTML = escapeHtml(data.playerName || data.playerId)
-    + awardBadge('ruler', data.career && data.career.rulerCount)
     + awardBadge('champion', data.career && data.career.championCount)
-    + awardBadge('side', data.career && data.career.sideEventWins);
+    + awardBadge('ruler', data.career && data.career.rulerCount)
+    + awardBadge('side', data.career && data.career.sideEventWins)
+    + awardBadge('medal', data.career && data.career.hasAward);
   content.innerHTML = playerSeasonHtml(data.season, { surface: 'modal', playerId: data.playerId });
 }
 
@@ -2367,9 +2369,10 @@ async function loadPlayerProfile(playerId) {
     const titleEl = $('profile-title');
     if (titleEl) {
       titleEl.innerHTML = escapeHtml(profileData.playerName || playerId)
-        + awardBadge('ruler', profileData.career && profileData.career.rulerCount)
         + awardBadge('champion', profileData.career && profileData.career.championCount)
-        + awardBadge('side', profileData.career && profileData.career.sideEventWins);
+        + awardBadge('ruler', profileData.career && profileData.career.rulerCount)
+        + awardBadge('side', profileData.career && profileData.career.sideEventWins)
+        + awardBadge('medal', profileData.career && profileData.career.hasAward);
     }
 
     const seasonSel = $('profile-season-filter');
