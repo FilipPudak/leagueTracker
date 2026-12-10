@@ -261,9 +261,11 @@ participation ranking.
   tabs), powered purely by Melee-derived data.
 - **Award glyphs next to player names:** gold ★ = Galactic Ruler titles; 🏆 = Galactic Champion
   titles; **silver ★ = side-event wins** (rank 1 in a `phase='side'` tournament, e.g. Best of the
-  Rest). The silver star counts **all seasons** and is always shown — unlike the Ruler star it is
-  never suppressed for the browsed season. Derived on read from Melee results (no award row, no
-  schema change, cut nights stay the Champion's). Rendered next to player names in the season
+  Rest). The silver star and the Champion trophy count **all seasons** and are always shown.
+  The gold Ruler star is suppressed **only while its own season is active and unfinished** —
+  the weekly podium is provisional then; once the season has ended (`CURRENT_WEEK = Season Ended`)
+  or when browsing any other season, the final title is shown. Derived on read from Melee results
+  (no new award row, no schema change, cut nights stay the Champion's). Rendered next to player names in the season
   table, the player modal header, and the profile header only. Glyphs do not repeat — a single
   glyph per award type, with the exact count in `aria-label`/`title` (e.g. "2× Side Event Winner").
   Never on night-result rows, podium rows, or pickers.

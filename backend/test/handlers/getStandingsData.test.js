@@ -6,9 +6,11 @@ import { handleGetStandingsData } from '../../src/handlers/getStandingsData.js';
 
 function makeTables(overrides = {}) {
   const t = basicTables();
+  if (overrides.settings) t.settings = overrides.settings;
   if (overrides.seasons) t.seasons = overrides.seasons;
   if (overrides.season_standings) t.season_standings = overrides.season_standings;
   if (overrides.melee_tournaments) t.melee_tournaments = overrides.melee_tournaments;
+  if (overrides.awards) t.awards = overrides.awards;
   return t;
 }
 
@@ -73,6 +75,54 @@ describe('handleGetStandingsData', () => {
     const result = await handleGetStandingsData({ seasonId: 6 }, { DB: db });
 
     assert.deepEqual(result.sideEventCounts, { P002: 2 }, 'side-event wins span all seasons, unlike the Ruler star');
+  });
+
+  it('shows the Ruler star when browsing a closed season other than the active one', async () => {
+    const tables = makeTables({
+      settings: [
+        { key: 'ACTIVE_SEASON_ID', value: '7' },
+        { key: 'CURRENT_WEEK', value: 'Week 3' },
+      ],
+      awards: [
+        { season_id: 6, award_name: 'Galactic Ruler', player_id: 'P001', score: 42, rank: 1 },
+      ],
+    });
+
+    const result = await handleGetStandingsData({ seasonId: 6 }, { DB: createMockDb(tables) });
+
+    assert.deepEqual(result.rulerCounts, { P001: 1 }, 'a final title in a closed season must be visible');
+  });
+
+  it('hides the Ruler star for a provisional leader in the active unfinished season', async () => {
+    const tables = makeTables({
+      settings: [
+        { key: 'ACTIVE_SEASON_ID', value: '6' },
+        { key: 'CURRENT_WEEK', value: 'Week 3' },
+      ],
+      awards: [
+        { season_id: 6, award_name: 'Galactic Ruler', player_id: 'P001', score: 42, rank: 1 },
+      ],
+    });
+
+    const result = await handleGetStandingsData({ seasonId: 6 }, { DB: createMockDb(tables) });
+
+    assert.deepEqual(result.rulerCounts, {}, 'mid-season podium rows are not titles yet');
+  });
+
+  it('shows the Ruler star for the active season once it has ended', async () => {
+    const tables = makeTables({
+      settings: [
+        { key: 'ACTIVE_SEASON_ID', value: '6' },
+        { key: 'CURRENT_WEEK', value: 'Season Ended' },
+      ],
+      awards: [
+        { season_id: 6, award_name: 'Galactic Ruler', player_id: 'P001', score: 42, rank: 1 },
+      ],
+    });
+
+    const result = await handleGetStandingsData({ seasonId: 6 }, { DB: createMockDb(tables) });
+
+    assert.deepEqual(result.rulerCounts, { P001: 1 }, 'the podium is final after close');
   });
 
   it('returns season table with rankings', async () => {

@@ -1,8 +1,8 @@
 import { computeSeasonTable } from '../lib/seasonTable.js';
 import { loadSideEventWinCounts } from '../lib/sideEventWins.js';
-import { parseSeasonId } from '../db/queries.js';
+import { getSetting, parseSeasonId } from '../db/queries.js';
 import { badRequest } from '../lib/errors.js';
-import { AWARD, PHASE, DEFAULT_TOP_RESULTS } from '../lib/constants.js';
+import { AWARD, PHASE, SEASON_ENDED_WEEK, DEFAULT_TOP_RESULTS } from '../lib/constants.js';
 
 const PHASE_DISPLAY_ORDER = { [PHASE.CUT]: 0, [PHASE.SIDE]: 1, [PHASE.REGULAR]: 2 };
 
@@ -70,8 +70,15 @@ export async function handleGetStandingsData(body, env) {
     .map(t => ({ round: t.round, name: t.name }))
     .sort((a, b) => b.round - a.round);
 
+  const [activeSeasonRaw, currentWeekRaw] = await Promise.all([
+    getSetting(DB, 'ACTIVE_SEASON_ID'),
+    getSetting(DB, 'CURRENT_WEEK'),
+  ]);
+  const activeSeasonId = parseSeasonId(activeSeasonRaw);
+  const seasonEnded = currentWeekRaw === SEASON_ENDED_WEEK;
+
   const [{ championCounts, rulerCounts }, sideEventCounts] = await Promise.all([
-    loadTitleCounts(DB, seasonId),
+    loadTitleCounts(DB, activeSeasonId, seasonEnded),
     loadSideEventWinCounts(DB),
   ]);
 
@@ -125,9 +132,10 @@ function buildRoundSections(tournamentList, allStandingsList) {
   });
 }
 
-// ★ = Galactic Ruler titles (other seasons only — the in-season podium already
-// shows that placement); 🏆 = Galactic Champion titles (all seasons).
-async function loadTitleCounts(DB, seasonId) {
+// ★ = Galactic Ruler titles, hidden only while their season is active and
+// unfinished (the weekly podium is provisional then); 🏆 = Champion titles,
+// all seasons. Side-event counts are handled separately.
+async function loadTitleCounts(DB, activeSeasonId, seasonEnded) {
   const championTitleRows = await DB.prepare(
     'SELECT player_id FROM awards WHERE award_name = ?'
   ).bind(AWARD.CHAMPION).all();
@@ -137,10 +145,11 @@ async function loadTitleCounts(DB, seasonId) {
   }
 
   const rulerTitleRows = await DB.prepare(
-    'SELECT DISTINCT player_id FROM awards WHERE award_name = ? AND rank = 1 AND season_id != ?'
-  ).bind(AWARD.RULER, seasonId).all();
+    'SELECT DISTINCT player_id, season_id FROM awards WHERE award_name = ? AND rank = 1'
+  ).bind(AWARD.RULER).all();
   const rulerCounts = {};
   for (const r of (rulerTitleRows.results || [])) {
+    if (String(r.season_id) === String(activeSeasonId) && !seasonEnded) continue;
     rulerCounts[r.player_id] = 1;
   }
 
