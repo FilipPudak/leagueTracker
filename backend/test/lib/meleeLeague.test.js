@@ -48,6 +48,15 @@ describe('meleeLeague', () => {
       assert.ok(isLeagueTournament('SWU Wednesday league season 7 Top4'));
     });
 
+    it('accepts a season name with no date in the title', () => {
+      assert.ok(isLeagueTournament('SWU Wednesday league season 8 (16/12)'));
+      assert.ok(isLeagueTournament('SWU Wednesday league season 8'));
+    });
+
+    it('rejects a name that merely starts with the prefix', () => {
+      assert.ok(!isLeagueTournament('SWU Wednesday leagueing season 8'));
+    });
+
     it('rejects prerelease', () => {
       assert.ok(!isLeagueTournament('SWU Wednesday league season 6 prerelease'));
     });
@@ -87,6 +96,11 @@ describe('meleeLeague', () => {
     it('defaults to season 1 when no season number', () => {
       const result = extractSeasonAndRound('SWU Wednesday league 15/7');
       assert.deepEqual(result, { seasonNum: null, week: null });
+    });
+
+    it('extracts the season from a parenthesized date', () => {
+      const result = extractSeasonAndRound('SWU Wednesday league season 8 (16/12)');
+      assert.deepEqual(result, { seasonNum: 8, week: null });
     });
   });
 
@@ -451,6 +465,19 @@ describe('meleeLeague', () => {
       const result = await fetchLeagueTournaments(client, { targetSeason: 6 });
       assert.equal(result.length, 1);
       assert.equal(result[0].seasonNum, 6);
+    });
+
+    it('includes a season-named tournament without a date in the title', async () => {
+      const tournaments = [
+        { ID: 1, Name: 'SWU Wednesday league season 8 (16/12)', StartDate: '2026-12-16' },
+        { ID: 2, Name: 'SWU Wednesday league season 8', LastPairDateTime: '2026-12-23T19:00:00Z' },
+        { ID: 3, Name: 'SWU Wednesday league season 7 18/11 (week 11)', StartDate: '2026-11-18' },
+      ];
+      const client = { listTournaments: async () => ({ Content: tournaments, TotalCount: 3 }) };
+      const result = await fetchLeagueTournaments(client, { targetSeason: 8 });
+      assert.equal(result.length, 2);
+      assert.deepEqual(result.map(t => t.seasonNum), [8, 8]);
+      assert.deepEqual(result.map(t => t.phase), ['regular', 'regular']);
     });
 
     it('skips tournaments without dates', async () => {

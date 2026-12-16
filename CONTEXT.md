@@ -117,7 +117,7 @@ A league-season's Melee tournaments are classified by `phase`:
 
 | Phase | Name pattern | Examples | Feeds |
 |---|---|---|---|
-| **regular** | date `D/M` or `DD/MM` in the name | "SWU Wednesday league season 6 15/7 (week 8)" | season table, attendance, voting/opponent filter, Ruler, New Hope, Bounty Hunter |
+| **regular** | name starts `SWU Wednesday league`, optional `season N`; date from Melee | "SWU Wednesday league season 6 15/7 (week 8)", "SWU Wednesday league season 8 (16/12)" | season table, attendance, voting/opponent filter, Ruler, New Hope, Bounty Hunter |
 | **cut** | Top 8 / Top 4 / Playoff / Championship | "SWU Wednesday league season 6 TOP 4" | **Galactic Champion** only; displayed as "Top Cut" |
 | **side** | Best of the Rest / finale | "SWU Wednesday league season 6 Best of the Rest" | nothing official; stored, labeled, browsable |
 
@@ -131,8 +131,9 @@ A league-season's Melee tournaments are classified by `phase`:
   "final standings" must filter `phase='regular'`.
 
 **Fragile contract:** tournament names are hand-typed by the organizer (leading tabs have
-occurred; a week label goes missing sometimes; an event with no date exists and is correctly
-ignored).
+occurred; week labels go missing; dates appear bare or in parentheses). Discovery only needs
+the `SWU Wednesday league` prefix and optional `season N`; an event with no Melee date is
+ignored.
 
 ## 7. Records
 

@@ -1,6 +1,6 @@
 import { PHASE } from './constants.js';
 
-const LEAGUE_REGEX = /^SWU Wednesday league(?: season (\d+))?(?:\s+\d{1,2}\/\d{1,2}|\s+(?:top\s*[48]\b|best of the rest|playoff|championship|finale))/i;
+const LEAGUE_REGEX = /^SWU Wednesday league(?:\s+season\s*(\d+))?(?:\s|$)/i;
 const EXCLUDED_KEYWORDS = ['prerelease', 'draft', 'clone', 'budget draft'];
 
 const PHASE_ORDER = { [PHASE.CUT]: 0, [PHASE.REGULAR]: 1, [PHASE.SIDE]: 2 };

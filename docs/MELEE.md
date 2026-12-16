@@ -71,15 +71,19 @@ Numeric `ID`, `Name`, `Game`, `Status`, `StatusDescription`, `LastPairDateTime`,
 
 ## Tournament name patterns
 
-Discovery is regex-based (organizers hand-type names):
+Discovery is prefix-based (organizers hand-type names): the name starts with
+`SWU Wednesday league`, optionally followed by `season {N}`. A date in the name is **not
+required** — the real date comes from Melee `StartDate` / `LastPairDateTime`, and tournaments
+with neither are ignored.
 
-- S1: `SWU Wednesday league {DD/MM}` — no season number
+- S1: `SWU Wednesday league {DD/MM}` — no season number (defaults to 1)
 - S2–S4: `SWU Wednesday league season {N} {DD/MM}` — no explicit week
-- S5+: `SWU Wednesday league season {N} {DD/MM} (week {W})`
+- S5–S7: `SWU Wednesday league season {N} {DD/MM} (week {W})`
+- S8: `SWU Wednesday league season {N} ({DD/MM})` — parenthesized date
 - Cut/special: Top 8 / Top 4 / Playoff / Championship / Best of the Rest / Finale
 - Excluded: `prerelease`, `draft`, `clone`, `budget draft`
 
-Round numbers are assigned by date order — explicit `(week N)` labels are not trusted
+Round numbers are assigned by Melee date order — explicit `(week N)` labels are not trusted
 (CONTEXT §6).
 
 ## Known gotchas
