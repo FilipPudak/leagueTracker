@@ -62,7 +62,7 @@ All require `adminToken` matching `ADMIN_SECRET`.
 
 | Action | Payload | Description |
 |--------|---------|-------------|
-| `startNewSeason` | `seasonId?` | Creates season row if missing; sets `ACTIVE_SEASON_ID`, `CURRENT_WEEK="Week 1"`, `VOTING_OPEN=FALSE`, `SEASON_STARTED=TRUE`. |
+| `startNewSeason` | `seasonId?`, `seasonLength?`, `topResults?` | Creates season row if missing with `length`/`top_results` (defaults 11/7); explicit values also update an existing season row. Sets `ACTIVE_SEASON_ID`, `CURRENT_WEEK="Week 1"`, `VOTING_OPEN=FALSE`, `SEASON_STARTED=TRUE`. Returns `seasonId`, `seasonName`, `length`, `topResults`. |
 | `triggerWeeklyCycle` | — | Manually invokes the sync lifecycle (idempotent). |
 | `pauseCurrentSeason` | — | Sets `SEASON_PAUSED=TRUE` — sync continues, no advance/open/close. |
 | `resumeCurrentSeason` | — | Sets `SEASON_PAUSED=FALSE`. |

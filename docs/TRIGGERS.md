@@ -59,7 +59,7 @@ All require `adminToken` matching `ADMIN_SECRET` env var.
 | `pauseCurrentSeason` | Sets `SEASON_PAUSED=TRUE` — sync continues, no advance |
 | `resumeCurrentSeason` | Sets `SEASON_PAUSED=FALSE` |
 | `getSeasonRewards` | `seasonId` (required) — read-only finals-night extract: per-voter tickets, milestone, 80% compliance and best streak for that season only. Admin-only because individual participation metrics are private. |
-| `startNewSeason` | Creates new season row, sets `SEASON_STARTED=TRUE`, `CURRENT_WEEK='Week 1'`, `VOTING_OPEN=FALSE` |
+| `startNewSeason` | `seasonId?`, `seasonLength?`/`topResults?` (11/7 defaults) — creates new season row with those values (explicit values also update an existing season row), sets `SEASON_STARTED=TRUE`, `CURRENT_WEEK='Week 1'`, `VOTING_OPEN=FALSE` |
 | `materializePastAwards` | Computes awards for S1-S5 only; `dryRun` prints podiums first |
 | `backfillFromMelee` | `seasonId?`, `maxTournaments?` (default 5), `resync?`, `allowActiveSeason?` — re-fetches historical Melee data. Shared engine, no vote audit, no reactivation. Refuses an explicit active season (`ACTIVE_SEASON_ID` + `SEASON_STARTED`) unless `allowActiveSeason: true`; sweeps are never refused. With the flag, active-season attendance writes are capped at `CURRENT_WEEK`. Tallies are row/insert counts. |
 | `addLeaders` | Adds leaders to the catalog |
@@ -89,10 +89,10 @@ curl -X POST YOUR_WORKER_URL \
   -H "Content-Type: application/json" \
   -d '{"action":"triggerWeeklyCycle","adminToken":"YOUR_SECRET"}'
 
-# Start new season
+# Start new season (11 nights / best 7 are the defaults; pass explicit values for a different config)
 curl -X POST YOUR_WORKER_URL \
   -H "Content-Type: application/json" \
-  -d '{"action":"startNewSeason","adminToken":"YOUR_SECRET"}'
+  -d '{"action":"startNewSeason","adminToken":"YOUR_SECRET","seasonId":"S8","seasonLength":11,"topResults":7}'
 
 # Pause season
 curl -X POST YOUR_WORKER_URL \

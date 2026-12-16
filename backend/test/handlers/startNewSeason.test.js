@@ -116,4 +116,74 @@ describe('handleStartNewSeason', () => {
       }
     );
   });
+
+  it('uses 11 / 7 defaults when no config is supplied', async () => {
+    const result = await handleStartNewSeason({ adminToken: 'test-secret-123' }, env);
+
+    assert.equal(result.length, 11);
+    assert.equal(result.topResults, 7);
+    const season = db.getStore().seasons.find(s => s.id === 7);
+    assert.equal(season.length, 11);
+    assert.equal(season.top_results, 7);
+  });
+
+  it('writes explicit seasonLength and topResults into the new season', async () => {
+    const result = await handleStartNewSeason({
+      adminToken: 'test-secret-123', seasonLength: 13, topResults: 9,
+    }, env);
+
+    assert.equal(result.length, 13);
+    assert.equal(result.topResults, 9);
+    const season = db.getStore().seasons.find(s => s.id === 7);
+    assert.equal(season.length, 13);
+    assert.equal(season.top_results, 9);
+  });
+
+  it('updates config of an existing season only for supplied values', async () => {
+    const tables = basicTables();
+    tables.seasons.push({ id: 7, name: 'Season 7', created_date: null, length: 15, top_results: 10 });
+    db = createMockDb(tables);
+    env = { DB: db, ADMIN_SECRET: 'test-secret-123' };
+
+    const result = await handleStartNewSeason({
+      adminToken: 'test-secret-123', seasonId: 'S7', seasonLength: 11,
+    }, env);
+
+    const seasons7 = db.getStore().seasons.filter(s => s.id === 7);
+    assert.equal(seasons7.length, 1);
+    assert.equal(seasons7[0].length, 11);
+    assert.equal(seasons7[0].top_results, 10);
+    assert.equal(result.length, 11);
+    assert.equal(result.topResults, 10);
+  });
+
+  it('leaves an existing season config untouched when none is supplied', async () => {
+    const tables = basicTables();
+    tables.seasons.push({ id: 7, name: 'Season 7', created_date: null, length: 15, top_results: 10 });
+    db = createMockDb(tables);
+    env = { DB: db, ADMIN_SECRET: 'test-secret-123' };
+
+    const result = await handleStartNewSeason({ adminToken: 'test-secret-123', seasonId: 7 }, env);
+
+    const season = db.getStore().seasons.find(s => s.id === 7);
+    assert.equal(season.length, 15);
+    assert.equal(season.top_results, 10);
+    assert.equal(result.length, 15);
+    assert.equal(result.topResults, 10);
+  });
+
+  it('rejects invalid seasonLength and topResults with 400', async () => {
+    for (const field of ['seasonLength', 'topResults']) {
+      for (const value of [0, -1, 1.5, 'banana', true]) {
+        await assert.rejects(
+          () => handleStartNewSeason({ adminToken: 'test-secret-123', [field]: value }, env),
+          (err) => {
+            assert.equal(err.status, 400);
+            assert.match(err.message, /positive integer/);
+            return true;
+          }
+        );
+      }
+    }
+  });
 });

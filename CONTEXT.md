@@ -66,8 +66,9 @@ to pull results early.
 ## 4. Season Lifecycle
 
 ```
-startNewSeason(seasonLength, topResults)
-  → seasons row (id, name, length, top_results)
+startNewSeason(seasonId?, seasonLength?, topResults?)
+  → seasons row (id, name, length, top_results — 11 / 7 when omitted;
+    explicit values also update an existing season row)
   → ACTIVE_SEASON_ID=<plain number>, CURRENT_WEEK="Week 1",
     VOTING_OPEN=FALSE, SEASON_STARTED=TRUE
 
@@ -96,7 +97,8 @@ more. S7 example: week 11 = Nov 18 → close = Nov 25 → championship = Dec 2, 
 
 ## 5. Season Configuration
 
-Per-season values live on the `seasons` row (`length`, `top_results`), set at `startNewSeason`.
+Per-season values live on the `seasons` row (`length`, `top_results`), set at `startNewSeason`
+(defaults 11 / 7 when omitted).
 
 | Season | Length (regular nights) | Top results | Source |
 |---|---|---|---|
@@ -107,6 +109,7 @@ Per-season values live on the `seasons` row (`length`, `top_results`), set at `s
 | S5 | 11 | 7 | organizer's rule (corrected from 10) |
 | S6 | 11 | 7 | engine reconciliation: derived week-11 table reproduces the seeded Ruler podium (67/66/63) |
 | S7 | 11 | 7 | organizer confirmed |
+| S8 | 11 | 7 | organizer confirmed |
 
 ## 6. Events & Phases
 
