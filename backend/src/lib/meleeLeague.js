@@ -64,7 +64,7 @@ export async function fetchLeagueTournaments(client, { targetSeason, onSkip } = 
   while (hasMore) {
     // Callers rely on a hard failure here: partial or empty results must never
     // look like "the league simply has no tournaments".
-    const response = await client.listTournaments(null, page, pageSize);
+    const response = await client.listTournaments(page, pageSize);
 
     const content = response.Content || [];
     if (!content.length) break;

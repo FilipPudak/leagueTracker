@@ -51,9 +51,8 @@ export class MeleeClient {
     throw new Error(`Melee API request failed after ${MAX_RETRIES} retries: ${lastError?.message}`);
   }
 
-  async listTournaments(orgId, page, take) {
-    const params = { Game: 'StarWarsUnlimited', 'variables.page': page + 1, 'variables.pageSize': take };
-    if (orgId != null) params.OrganizationId = orgId;
+  async listTournaments(page, take) {
+    const params = { 'variables.page': page + 1, 'variables.pageSize': take };
     return this._fetch('/api/tournament/list', params);
   }
 

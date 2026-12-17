@@ -57,7 +57,7 @@ describe('MeleeClient', () => {
 
   it('listTournaments sends correct auth header', async () => {
     const client = new MeleeClient('user', 'pass');
-    await client.listTournaments(1, 1, 10);
+    await client.listTournaments(1, 10);
     assert.equal(fetchCalls.length, 1);
     const auth = fetchCalls[0].opts.headers['Authorization'];
     assert.ok(auth.startsWith('Basic '));
@@ -65,19 +65,19 @@ describe('MeleeClient', () => {
     assert.equal(decoded, 'user:pass');
   });
 
-  it('listTournaments constructs correct URL with query params', async () => {
+  it('listTournaments sends only documented query params', async () => {
     const client = new MeleeClient('id', 'secret');
-    await client.listTournaments(1, 0, 50);
+    await client.listTournaments(0, 50);
     const url = fetchCalls[0].url;
-    assert.ok(url.includes('OrganizationId=1'));
     assert.ok(url.includes('variables.page=1'));
     assert.ok(url.includes('variables.pageSize=50'));
-    assert.ok(url.includes('Game=StarWarsUnlimited'));
+    assert.ok(!url.includes('Game='));
+    assert.ok(!url.includes('OrganizationId='));
   });
 
   it('listTournaments returns Content array and TotalCount', async () => {
     const client = new MeleeClient('id', 'secret');
-    const result = await client.listTournaments(1, 0, 10);
+    const result = await client.listTournaments(0, 10);
     assert.ok(Array.isArray(result.Content));
     assert.equal(result.TotalCount, 1);
     assert.equal(result.Content[0].ID, 100);
@@ -132,7 +132,7 @@ describe('MeleeClient', () => {
       };
     };
     const client = new MeleeClient('id', 'secret');
-    const result = await client.listTournaments(1, 0, 10);
+    const result = await client.listTournaments(0, 10);
     assert.equal(rateLimitCalls, 3, 'should make 3 calls (1 initial + 2 retries) on 429');
     assert.ok(result.Content, 'should eventually succeed');
   });
@@ -143,7 +143,7 @@ describe('MeleeClient', () => {
     });
     const client = new MeleeClient('id', 'secret');
     await assert.rejects(
-      () => client.listTournaments(1, 0, 10),
+      () => client.listTournaments(0, 10),
       { message: /Melee API request failed after/ }
     );
   });
@@ -154,14 +154,14 @@ describe('MeleeClient', () => {
     });
     const client = new MeleeClient('id', 'secret');
     await assert.rejects(
-      () => client.listTournaments(1, 0, 10),
+      () => client.listTournaments(0, 10),
       { message: /Melee API request failed/ }
     );
   });
 
   it('every request carries a timeout signal', async () => {
     const client = new MeleeClient('id', 'secret');
-    await client.listTournaments(1, 0, 10);
+    await client.listTournaments(0, 10);
     assert.ok(fetchCalls.length > 0);
     for (const call of fetchCalls) {
       assert.ok(call.opts?.signal instanceof AbortSignal, 'fetch must pass AbortSignal');

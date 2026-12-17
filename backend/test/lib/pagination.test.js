@@ -76,7 +76,7 @@ describe('MeleeClient pagination', () => {
       const { fetchLeagueTournaments } = await import('../../src/lib/meleeLeague.js');
       let page = 0;
       const client = new MeleeClient('id', 'secret');
-      client.listTournaments = async (org, p) => {
+      client.listTournaments = async (p) => {
         page = p;
         if (p === 0) return { Content: [{ ID: 1, Name: 'SWU Wednesday league season 6 15/7 (week 1)', StartDate: '2026-06-15' }], RecordsTotal: 300 };
         return { Content: [{ ID: 2, Name: 'SWU Wednesday league season 6 22/7 (week 2)', StartDate: '2026-06-22' }], RecordsTotal: 300 };
