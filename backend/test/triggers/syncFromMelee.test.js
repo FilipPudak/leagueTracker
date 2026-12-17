@@ -1011,4 +1011,65 @@ describe('triggers/syncFromMelee', () => {
       `[SyncFromMelee] Auto-created 2 player(s) from Melee data: ${ghost.id} (ghost_player), ${nobody.id} (nobody_here)`
     );
   });
+
+  describe('discovery reporting', () => {
+    it('writes a discovery report with matched, skip counts and examples', async () => {
+      const tables = withSeasonStarted(makeTables());
+      db = createMockDb(tables);
+      const mixed = [
+        ...TOURNAMENTS.slice(0, 1),
+        { ID: 999, Name: 'Random tournament', StartDate: '2026-07-01' },
+        { ID: 998, Name: 'SWU Wednesday league season 5 10/6 (week 1)', StartDate: '2026-06-10' },
+      ];
+      const { mockFetch } = buildMockFetch({ tournaments: mixed });
+      globalThis.fetch = mockFetch;
+
+      await syncFromMelee({ DB: db }, { MeleeClient: makeMockClient(mockFetch), now: '2026-07-01T20:15:00Z' });
+
+      const settings = await getSettings(db);
+      assert.ok(settings.LAST_SYNC_REPORT, 'discovery report written');
+      const report = JSON.parse(settings.LAST_SYNC_REPORT);
+      assert.equal(report.seasonId, 6);
+      assert.equal(report.matched, 1);
+      assert.equal(report.skipped['not-league'], 1);
+      assert.equal(report.skipped['other-season'], 1);
+      assert.equal(report.examples.length, 2);
+      assert.ok(report.at);
+    });
+
+    it('does not abort the lifecycle when the report write fails', async (t) => {
+      t.mock.method(console, 'error', () => {});
+      const tables = withSeasonStarted(makeTables());
+      tables.settings = tables.settings.map(s =>
+        s.key === 'VOTING_OPEN' ? { ...s, value: 'FALSE' } : s
+      );
+      db = createMockDb(tables);
+      const baseBatch = db.batch.bind(db);
+      db.batch = async (stmts) => {
+        if (stmts.some(s => s._params?.includes('LAST_SYNC_REPORT'))) throw new Error('D1 write failed');
+        return baseBatch(stmts);
+      };
+      const { mockFetch } = buildMockFetch({ tournaments: TOURNAMENTS.slice(0, 1) });
+      globalThis.fetch = mockFetch;
+
+      const result = await syncFromMelee({ DB: db }, { MeleeClient: makeMockClient(mockFetch), now: '2026-07-01T20:15:00Z' });
+
+      assert.equal(result.status, 'synced-deferred', 'lifecycle ran after the report write failed');
+      assert.equal((await getSettings(db)).VOTING_OPEN, 'FALSE');
+    });
+
+    it('warns when the active season has no discoverable tournaments', async (t) => {
+      const warnSpy = t.mock.method(console, 'warn', () => {});
+      const tables = withSeasonStarted(makeTables());
+      db = createMockDb(tables);
+      const { mockFetch } = buildMockFetch({
+        tournaments: [{ ID: 999, Name: 'Random tournament', StartDate: '2026-07-01' }],
+      });
+      globalThis.fetch = mockFetch;
+
+      await syncFromMelee({ DB: db }, { MeleeClient: makeMockClient(mockFetch), now: '2026-07-01T20:15:00Z' });
+
+      assert.ok(warnSpy.mock.calls.some(c => String(c.arguments[0]).includes('No tournaments discovered')));
+    });
+  });
 });

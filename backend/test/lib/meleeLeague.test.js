@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { classifyPhase, isLeagueTournament, extractSeasonAndRound, sortRoundsDeterministic, buildWeekMap, createPlayerFinder, fetchLeagueTournaments } from '../../src/lib/meleeLeague.js';
 import { createMockDb } from '../helpers/mock-db.js';
 import { basicTables } from '../helpers/fixtures.js';
+import { TOURNAMENT_NAME_CORPUS } from '../helpers/tournament-name-corpus.js';
 
 describe('meleeLeague', () => {
   describe('classifyPhase', () => {
@@ -36,6 +37,24 @@ describe('meleeLeague', () => {
 
     it('returns side for finale', () => {
       assert.equal(classifyPhase('SWU Wednesday league season 6 finale'), 'side');
+    });
+
+    it('checks side wording before cut wording', () => {
+      assert.equal(classifyPhase('SWU Wednesday league (for people that didnt make the top cut everyone welcome)'), 'side');
+      assert.equal(classifyPhase('SWU Wednesday league finale (for everyone that didnt make top 8)'), 'side');
+    });
+
+    it('recognizes additional side-event wording', () => {
+      assert.equal(classifyPhase('SWU Wednesday league season 8 consolation'), 'side');
+      assert.equal(classifyPhase('SWU Wednesday league season 8 botr'), 'side');
+      assert.equal(classifyPhase('SWU Wednesday league season 8 side event'), 'side');
+    });
+
+    it('recognizes apostrophe variants and additional cut wording', () => {
+      assert.equal(classifyPhase('SWU Wednesday league season 8 didn’t make the cut'), 'side');
+      assert.equal(classifyPhase('SWU Wednesday league season 8 did not make top 8'), 'side');
+      assert.equal(classifyPhase('SWU Wednesday league season 8 playoffs'), 'cut');
+      assert.equal(classifyPhase('SWU Wednesday league season 8 top cut'), 'cut');
     });
   });
 
@@ -101,6 +120,37 @@ describe('meleeLeague', () => {
     it('extracts the season from a parenthesized date', () => {
       const result = extractSeasonAndRound('SWU Wednesday league season 8 (16/12)');
       assert.deepEqual(result, { seasonNum: 8, week: null });
+    });
+
+    it('finds the season anywhere in the name', () => {
+      assert.equal(extractSeasonAndRound('SWU Wednesday league 16/12 season 8').seasonNum, 8);
+      assert.equal(extractSeasonAndRound('SWU Wednesday league S8 (16/12)').seasonNum, 8);
+    });
+  });
+
+  describe('real Melee name corpus', () => {
+    it('agrees with the documented discovery rules for all observed names', () => {
+      for (const entry of TOURNAMENT_NAME_CORPUS) {
+        assert.equal(isLeagueTournament(entry.name), entry.accepted, `membership: ${entry.name}`);
+        if (!entry.accepted) continue;
+        const info = extractSeasonAndRound(entry.name);
+        assert.ok(info, `season info: ${entry.name}`);
+        assert.equal(info.seasonNum, entry.seasonNum, `season: ${entry.name}`);
+        assert.equal(classifyPhase(entry.name), entry.phase, `phase: ${entry.name}`);
+      }
+    });
+
+    it('ignores capitalization in membership, season and phase', () => {
+      const name = 'swu WEDNESDAY LEAGUE Season 8 16/12';
+      assert.ok(isLeagueTournament(name));
+      assert.equal(extractSeasonAndRound(name).seasonNum, 8);
+      assert.equal(classifyPhase('SWU WEDNESDAY LEAGUE Top4'), 'cut');
+    });
+
+    it('tolerates leading tabs, trailing spaces and non-breaking spaces', () => {
+      assert.ok(isLeagueTournament('\tSWU Wednesday league season 8 16/12 '));
+      assert.equal(extractSeasonAndRound('\tSWU Wednesday league season 8 16/12 ').seasonNum, 8);
+      assert.ok(isLeagueTournament('SWU\u00A0Wednesday\u00A0league season 8'));
     });
   });
 
@@ -478,6 +528,27 @@ describe('meleeLeague', () => {
       assert.equal(result.length, 2);
       assert.deepEqual(result.map(t => t.seasonNum), [8, 8]);
       assert.deepEqual(result.map(t => t.phase), ['regular', 'regular']);
+    });
+
+    it('reports the reason for every skipped tournament', async () => {
+      const tournaments = [
+        { ID: 1, Name: 'Random tournament', StartDate: '2026-12-16' },
+        { ID: 2, Name: 'SWU Wednesday league season 8 (16/12)', StartDate: null, LastPairDateTime: null },
+        { ID: 3, Name: 'SWU Wednesday league season 7 18/11 (week 11)', StartDate: '2026-11-18' },
+        { ID: 4, Name: 'SWU Wednesday league season 7 season 8 16/12', StartDate: '2026-12-16' },
+        { ID: 5, Name: 'SWU Wednesday league season 8 16/12', StartDate: '2026-12-16' },
+      ];
+      const skipped = [];
+      const client = { listTournaments: async () => ({ Content: tournaments, TotalCount: 5 }) };
+      const result = await fetchLeagueTournaments(client, { targetSeason: 8, onSkip: e => skipped.push(e) });
+      assert.equal(result.length, 1);
+      assert.deepEqual(skipped.map(s => s.reason), ['not-league', 'no-melee-date', 'other-season', 'ambiguous-season']);
+    });
+
+    it('works without an onSkip callback', async () => {
+      const client = { listTournaments: async () => ({ Content: [], TotalCount: 0 }) };
+      const result = await fetchLeagueTournaments(client, { targetSeason: 8 });
+      assert.deepEqual(result, []);
     });
 
     it('skips tournaments without dates', async () => {

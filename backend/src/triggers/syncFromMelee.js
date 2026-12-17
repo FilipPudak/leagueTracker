@@ -69,12 +69,44 @@ export async function syncFromMelee(env, deps = {}) {
   ).bind(activeSeasonId).all();
   const existingRoundMap = new Map((storedTournaments.results || []).map(t => [t.melee_id, t.round]));
 
+  const skipCounts = {};
+  const skipByReason = new Map();
   let matchedTournaments;
   try {
-    matchedTournaments = await fetchLeagueTournaments(client, { targetSeason: activeSeasonId });
+    matchedTournaments = await fetchLeagueTournaments(client, {
+      targetSeason: activeSeasonId,
+      onSkip: ({ reason, id, name }) => {
+        skipCounts[reason] = (skipCounts[reason] || 0) + 1;
+        const bucket = skipByReason.get(reason) || [];
+        bucket.push({ reason, id, name });
+        if (bucket.length > 5) bucket.shift();
+        skipByReason.set(reason, bucket);
+      },
+    });
   } catch (err) {
     console.error(`[SyncFromMelee] Tournament list fetch failed; aborting before any changes: ${err.message}`);
     return { status: 'fetch-failed', error: err.message };
+  }
+
+  const phaseCounts = {};
+  for (const t of matchedTournaments) phaseCounts[t.phase] = (phaseCounts[t.phase] || 0) + 1;
+  const skipExamples = [...skipByReason.values()].flat();
+  try {
+    await updateSettingsBatch(DB, [[SETTINGS_KEY.LAST_SYNC_REPORT, JSON.stringify({
+      at: now,
+      seasonId: activeSeasonId,
+      matched: matchedTournaments.length,
+      skipped: skipCounts,
+      phaseCounts,
+      examples: skipExamples,
+    })]]);
+  } catch (err) {
+    console.error(`[SyncFromMelee] Discovery report write failed: ${err.message}`);
+  }
+  console.log(`[SyncFromMelee] Discovery for season ${activeSeasonId}: ${matchedTournaments.length} matched; skipped ${JSON.stringify(skipCounts)}`);
+  if (skipExamples.length) console.warn(`[SyncFromMelee] Skipped examples: ${JSON.stringify(skipExamples)}`);
+  if (seasonStarted && !isPaused && matchedTournaments.length === 0) {
+    console.warn('[SyncFromMelee] No tournaments discovered for active season — check organizer naming (normal only before the first event is created).');
   }
 
   const season = await DB.prepare('SELECT length, top_results FROM seasons WHERE id = ?').bind(activeSeasonId).first();

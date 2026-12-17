@@ -117,11 +117,17 @@ A league-season's Melee tournaments are classified by `phase`:
 
 | Phase | Name pattern | Examples | Feeds |
 |---|---|---|---|
-| **regular** | name starts `SWU Wednesday league`, optional `season N`; date from Melee | "SWU Wednesday league season 6 15/7 (week 8)", "SWU Wednesday league season 8 (16/12)" | season table, attendance, voting/opponent filter, Ruler, New Hope, Bounty Hunter |
-| **cut** | Top 8 / Top 4 / Playoff / Championship | "SWU Wednesday league season 6 TOP 4" | **Galactic Champion** only; displayed as "Top Cut" |
-| **side** | Best of the Rest / finale | "SWU Wednesday league season 6 Best of the Rest" | nothing official; stored, labeled, browsable |
+| **regular** | name starts `SWU Wednesday league`; season scanned anywhere; date from Melee | "SWU Wednesday league season 6 15/7 (week 8)", "SWU Wednesday league season 8 (16/12)" | season table, attendance, voting/opponent filter, Ruler, New Hope, Bounty Hunter |
+| **cut** | Top 8 / Top 4 / Playoff(s) / Championship / Top Cut | "SWU Wednesday league season 6 TOP 4" | **Galactic Champion** only; displayed as "Top Cut" |
+| **side** | Best of the Rest / BOTR / finale / consolation / side event / "didn't make…" / "everyone welcome" | "SWU Wednesday league season 6 Best of the Rest" | nothing official; stored, labeled, browsable |
 
+- Membership is an anchored, case-insensitive `SWU\s+Wednesday\s+league` prefix with optional
+  leading whitespace; caps, tabs and extra spaces are ignored.
 - Excluded entirely: `prerelease`, `draft`, `clone`, `budget draft`, non-league names.
+- Season is parsed with `season N` or `S N` anywhere in the name; no season found ⇒ season 1.
+  Multiple *distinct* season numbers (organizer typo) ⇒ skipped as `ambiguous-season`, never
+  guessed. Seasonless events can never leak into a targeted S2+ sync (`seasonNum !== targetSeason`).
+- SIDE wording is checked before CUT wording, so `finale (…didnt make top 8)` is a side event.
 - Season 1 events carry no "season N" in their name → they belong to **season 1** by definition.
 - **Round assignment:** date order only — explicit `(week N)` labels are not trusted for round
   numbers (organizer typos, missing labels, and label/date mismatches are common). Regular events
@@ -131,9 +137,10 @@ A league-season's Melee tournaments are classified by `phase`:
   "final standings" must filter `phase='regular'`.
 
 **Fragile contract:** tournament names are hand-typed by the organizer (leading tabs have
-occurred; week labels go missing; dates appear bare or in parentheses). Discovery only needs
-the `SWU Wednesday league` prefix and optional `season N`; an event with no Melee date is
-ignored.
+occurred; week labels go missing; dates appear bare or in parentheses). Discovery only needs the
+`SWU Wednesday league` prefix; the season number is scanned anywhere and defaults to 1; an event
+with no Melee date is ignored. Every skip is reported via `LAST_SYNC_REPORT` and a Worker warning
+so a naming break is visible rather than silently producing empty standings.
 
 ## 7. Records
 
@@ -312,6 +319,7 @@ participation ranking.
 | `LAST_ADVANCED` | weekly run | date-based marker (YYYY-MM-DD) — prevents double-advance on dual-cron Wednesdays |
 | `LAST_CRON_AT` | every real cron fire | ISO heartbeat written by `scheduled()` before any sync work — proof the scheduler dispatched |
 | `LAST_PROBE_AT` | liveness probe (every 2h, `15 */2 * * *`) | heartbeat-only fire (no sync); fresh `LAST_PROBE_AT` + stale `LAST_CRON_AT` ⇒ weekly schedules dead while platform scheduler lives |
+| `LAST_SYNC_REPORT` | weekly sync (after discovery) | JSON discovery report (`at`, `seasonId`, `matched`, `skipped` counts, `phaseCounts`, last 5 `examples` per reason). **Discovery-only**, written before the lifecycle; not exposed to guests (`getAppData` whitelists settings) |
 | `TIMEZONE` | manual | display only (Europe/Stockholm) |
 | `WEEKLY_DEADLINE_DAY` / `_TIME` | manual | **displayed only** ("closes Wed 17:45"), never enforced |
 | ~~`SEASON_LENGTH`~~ | — | **retired** → `seasons.length` |

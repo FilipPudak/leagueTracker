@@ -1,29 +1,43 @@
 import { PHASE } from './constants.js';
 
-const LEAGUE_REGEX = /^SWU Wednesday league(?:\s+season\s*(\d+))?(?:\s|$)/i;
+const LEAGUE_PREFIX_REGEX = /^\s*SWU\s+Wednesday\s+league(?:\s|$)/i;
+const SEASON_REGEX = /\b(?:season\s*(\d+)|S(\d+))\b/ig;
+const WEEK_REGEX = /\(week\s*(\d+)\)/i;
 const EXCLUDED_KEYWORDS = ['prerelease', 'draft', 'clone', 'budget draft'];
+const SIDE_PATTERN = /best\s+of\s+the\s+rest|\bbotr\b|finale|consolation|side\s+event|did(?:n['’]?t|\s+not)\s+make|everyone\s+welcome/i;
+const CUT_PATTERN = /top\s*[48]\b|playoffs?|championship|top\s+cut/i;
 
 const PHASE_ORDER = { [PHASE.CUT]: 0, [PHASE.REGULAR]: 1, [PHASE.SIDE]: 2 };
 
+function seasonNumbers(name) {
+  return [...String(name ?? '').matchAll(SEASON_REGEX)].map(m => parseInt(m[1] || m[2], 10));
+}
+
+function hasAmbiguousSeason(name) {
+  return new Set(seasonNumbers(name)).size > 1;
+}
+
 export function classifyPhase(name) {
-  const lower = name.toLowerCase();
-  if (/best of the rest|finale/i.test(lower)) return PHASE.SIDE;
-  if (/top\s*[48]\b|playoff|championship/i.test(lower)) return PHASE.CUT;
+  const value = String(name ?? '');
+  if (SIDE_PATTERN.test(value)) return PHASE.SIDE;
+  if (CUT_PATTERN.test(value)) return PHASE.CUT;
   return PHASE.REGULAR;
 }
 
 export function isLeagueTournament(name) {
-  if (!LEAGUE_REGEX.test(name)) return false;
-  const lower = name.toLowerCase();
+  const value = String(name ?? '');
+  if (!LEAGUE_PREFIX_REGEX.test(value)) return false;
+  const lower = value.toLowerCase();
   return !EXCLUDED_KEYWORDS.some(kw => lower.includes(kw));
 }
 
 export function extractSeasonAndRound(name) {
-  const match = name.match(LEAGUE_REGEX);
-  if (!match) return null;
-  const weekMatch = name.match(/\(week (\d+)\)/i);
+  const value = String(name ?? '');
+  if (!isLeagueTournament(value)) return null;
+  const seasons = seasonNumbers(value);
+  const weekMatch = value.match(WEEK_REGEX);
   const week = weekMatch ? parseInt(weekMatch[1], 10) : null;
-  return { seasonNum: match[1] ? parseInt(match[1], 10) : null, week };
+  return { seasonNum: seasons[0] ?? null, week };
 }
 
 export function sortRoundsDeterministic(tournaments) {
@@ -38,11 +52,14 @@ export function sortRoundsDeterministic(tournaments) {
   });
 }
 
-export async function fetchLeagueTournaments(client, { targetSeason } = {}) {
+export async function fetchLeagueTournaments(client, { targetSeason, onSkip } = {}) {
   let page = 0;
   const pageSize = 250;
   let hasMore = true;
   const all = [];
+  const skip = (reason, t) => {
+    if (onSkip) onSkip({ reason, id: t.ID, name: String(t.Name ?? '') });
+  };
 
   while (hasMore) {
     // Callers rely on a hard failure here: partial or empty results must never
@@ -52,12 +69,13 @@ export async function fetchLeagueTournaments(client, { targetSeason } = {}) {
     const content = response.Content || [];
     if (!content.length) break;
     for (const t of content) {
-      if (!isLeagueTournament(t.Name)) continue;
+      if (!isLeagueTournament(t.Name)) { skip('not-league', t); continue; }
+      if (hasAmbiguousSeason(t.Name)) { skip('ambiguous-season', t); continue; }
       const info = extractSeasonAndRound(t.Name);
-      if (!info) continue;
-      if (!t.StartDate && !t.LastPairDateTime) continue;
+      if (!info) { skip('no-season-info', t); continue; }
+      if (!t.StartDate && !t.LastPairDateTime) { skip('no-melee-date', t); continue; }
       const seasonNum = info.seasonNum || 1;
-      if (targetSeason != null && seasonNum !== targetSeason) continue;
+      if (targetSeason != null && seasonNum !== targetSeason) { skip('other-season', t); continue; }
       all.push({ ...t, seasonNum, phase: classifyPhase(t.Name) });
     }
 

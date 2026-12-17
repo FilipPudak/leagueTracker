@@ -72,19 +72,24 @@ Numeric `ID`, `Name`, `Game`, `Status`, `StatusDescription`, `LastPairDateTime`,
 ## Tournament name patterns
 
 Discovery is prefix-based (organizers hand-type names): the name starts with
-`SWU Wednesday league`, optionally followed by `season {N}`. A date in the name is **not
-required** — the real date comes from Melee `StartDate` / `LastPairDateTime`, and tournaments
-with neither are ignored.
+`SWU Wednesday league` (case-insensitive, leading whitespace and extra spaces tolerated).
+The season number is scanned **anywhere** in the name (`season {N}` or `S{N}`); no season found
+defaults to 1, and multiple distinct season numbers are skipped as `ambiguous-season`. A date in
+the name is **not required** — the real date comes from Melee `StartDate` / `LastPairDateTime`,
+and tournaments with neither are ignored.
 
 - S1: `SWU Wednesday league {DD/MM}` — no season number (defaults to 1)
 - S2–S4: `SWU Wednesday league season {N} {DD/MM}` — no explicit week
 - S5–S7: `SWU Wednesday league season {N} {DD/MM} (week {W})`
-- S8: `SWU Wednesday league season {N} ({DD/MM})` — parenthesized date
-- Cut/special: Top 8 / Top 4 / Playoff / Championship / Best of the Rest / Finale
+- S8: `SWU Wednesday league season {N} ({DD/MM})` — parenthesized date; `season {N}` may also
+  appear after the date
+- Cut: Top 8 / Top 4 / Top Cut / Playoff(s) / Championship
+- Side: Best of the Rest / BOTR / finale / consolation / "didn't make…" / "everyone welcome"
+  (side wording wins over cut wording when both appear)
 - Excluded: `prerelease`, `draft`, `clone`, `budget draft`
 
 Round numbers are assigned by Melee date order — explicit `(week N)` labels are not trusted
-(CONTEXT §6).
+(CONTEXT §6). Every skipped tournament is counted by reason with examples in `LAST_SYNC_REPORT`.
 
 ## Known gotchas
 

@@ -78,6 +78,7 @@ All require `adminToken` matching `ADMIN_SECRET` env var.
 | `LAST_ADVANCED` | Date marker (YYYY-MM-DD) — prevents double-advance | Weekly advance |
 | `LAST_CRON_AT` | ISO timestamp of last real cron fire (written before sync) | every cron fire |
 | `LAST_PROBE_AT` | ISO timestamp of last liveness-probe fire | probe every 2h |
+| `LAST_SYNC_REPORT` | JSON discovery report: `at`, `seasonId`, `matched`, `skipped` counts, `phaseCounts`, last 5 `examples` per reason | weekly sync after discovery — **not** a sync-success marker; not exposed to guests |
 | `TIMEZONE` | Display only (`Europe/Stockholm`) | Manual |
 | `WEEKLY_DEADLINE_DAY`/`_TIME` | Display only (`Wednesday`/`17:45`) | Manual |
 
